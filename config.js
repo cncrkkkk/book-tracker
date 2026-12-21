@@ -1,4 +1,4 @@
 window.SB_CONFIG={
-  url:'PASTE_PROJECT_URL_HERE',
-  key:'PASTE_PUBLISHABLE_KEY_HERE'
+  url:'https://zowohvycoryxmxqaqbkg.supabase.co',
+  key:'sb_publishable_909qD3vhYi5640hWu-9AOA_OeDB_yU2'
 };
