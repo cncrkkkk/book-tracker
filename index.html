@@ -204,13 +204,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .gmore{background:none;border:0;color:var(--accent);font-weight:600;font-size:15px;padding:6px 0;margin-top:6px;text-align:left}
 .plank{height:16px;background:linear-gradient(#c9996a,#9b6d44);border-radius:0 0 6px 6px;box-shadow:0 8px 10px -6px rgba(0,0,0,.4);margin-bottom:8px}
 @media (min-width:900px){.bc{width:88px;height:128px}.rowshelf{gap:14px;min-height:170px}}
-#auth{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:16px}
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:16px}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.79.0/dist/umd/supabase.min.js"></script>
 </head>
 <body>
-<div id="auth" hidden><div class="card" style="max-width:380px;margin:12vh auto 0"><strong>Sign in to your library</strong><div class="meta">Your books sync to every device you sign in on.</div><label>Email</label><input id="em" type="email" autocomplete="email"><label>Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="At least 6 characters"><button class="btn" data-si="1">Sign in</button><button class="ghost" style="width:100%;margin-top:8px;padding:10px" data-su="1">Create account</button><div class="meta" id="am" style="margin-top:10px"></div></div></div>
+<div id="login" hidden><div class="card" style="max-width:380px;margin:12vh auto 0"><strong>Sign in to your library</strong><div class="meta">Your books sync to every device you sign in on.</div><label>Email</label><input id="em" type="email" autocomplete="email"><label>Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="At least 6 characters"><button class="btn" data-si="1">Sign in</button><button class="ghost" style="width:100%;margin-top:8px;padding:10px" data-su="1">Create account</button><div class="meta" id="am" style="margin-top:10px"></div></div></div>
 <div class="wrap">
   <h1>📚 Sammy’s Book Tracker</h1>
   <p class="sub">My little library</p>
@@ -541,7 +541,7 @@ async function doAuth(up){
     var r=up?await sb.auth.signUp({email:e,password:p}):await sb.auth.signInWithPassword({email:e,password:p});
     if(r.error){m.textContent=r.error.message;return}
     if(!r.data.session){m.textContent='Check your email to confirm your account, then sign in.';return}
-    uid=r.data.user.id;$('auth').hidden=true;$('sob').hidden=false;$('pw').value='';cs('Syncing…');await cloudPull(true);
+    uid=r.data.user.id;$('login').hidden=true;$('sob').hidden=false;$('pw').value='';cs('Syncing…');await cloudPull(true);
   }catch(err){m.textContent='Something went wrong. Check your connection.'}
 }
 async function doOut(){try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY)}catch(e){}location.reload()}
@@ -551,7 +551,7 @@ async function initCloud(){
   sb=window.supabase.createClient(SB_URL,SB_KEY);
   try{
     var s=await sb.auth.getSession();
-    if(s.data.session){uid=s.data.session.user.id;$('sob').hidden=false;cs('Syncing…');await cloudPull(true)}else{$('auth').hidden=false}
+    if(s.data.session){uid=s.data.session.user.id;$('sob').hidden=false;cs('Syncing…');await cloudPull(true)}else{$('login').hidden=false}
   }catch(e){cs('⚠️ Could not reach the cloud')}
 }
 document.addEventListener('visibilitychange',function(){var a=document.activeElement;if(!document.hidden&&sb&&uid&&ready&&!dirty&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))cloudPull(false)});
