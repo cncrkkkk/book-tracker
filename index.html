@@ -205,6 +205,16 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .plank{height:16px;background:linear-gradient(#c9996a,#9b6d44);border-radius:0 0 6px 6px;box-shadow:0 8px 10px -6px rgba(0,0,0,.4);margin-bottom:8px}
 @media (min-width:900px){.bc{width:88px;height:128px}.rowshelf{gap:14px;min-height:170px}}
 #login{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:16px}
+
+.yrw{position:relative}
+.yrp{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:9px 16px;font-size:14px;font-weight:600;color:var(--ink);box-shadow:0 6px 14px -10px var(--accent)}
+.yrpop{position:absolute;top:calc(100% + 8px);left:0;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;width:250px;box-shadow:0 18px 36px -16px rgba(60,30,40,.4)}
+.yrg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.yrc{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:9px 0;font-size:14px}
+.yrc.now{border-color:var(--accent)}.yrc.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.olb{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:6px}
+.olb img{width:36px;height:54px;object-fit:cover;border-radius:4px;flex:none}
+.olp{width:36px;height:54px;display:flex;align-items:center;justify-content:center;background:var(--accent2);border-radius:4px;flex:none}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.79.0/dist/umd/supabase.min.js"></script>
@@ -214,7 +224,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <div class="wrap">
   <h1>📚 Sammy’s Book Tracker</h1>
   <p class="sub">My little library</p>
-  <div class="row" style="justify-content:center;flex-wrap:wrap;margin-bottom:14px"><select id="yr" aria-label="Year" style="margin:0;width:auto;min-width:140px"></select><div class="sws" id="sws"></div><span class="meta" id="cst"></span><button class="ghost" data-so="1" id="sob" hidden>Sign out</button></div>
+  <div class="row" style="justify-content:center;flex-wrap:wrap;margin-bottom:14px"><div class="yrw" id="yrbar"></div><select id="yr" hidden></select><div class="sws" id="sws"></div><span class="meta" id="cst"></span><button class="ghost" data-so="1" id="sob" hidden>Sign out</button></div>
 
   <nav class="nav" id="nav" aria-label="Pages"></nav>
 
@@ -242,7 +252,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   <section class="pg" id="pg-lib" hidden><div class="two">
     <div><div class="card">
     <strong>Add a book</strong>
-    <label>Title</label><input id="t" placeholder="Book title"><div class="acts"><button class="ghost on" data-af="1">✨ Auto-fill from title</button></div><div class="meta" id="afm"></div>
+    <label>Title</label><input id="t" placeholder="Book title"><div class="acts"><button class="ghost on" data-ol="s">🔎 Search book online</button><button class="ghost on" data-af="1">✨ Auto-fill from title</button></div><div class="meta" id="afm"></div><div id="olr"></div>
     <label>Author</label><input id="a" placeholder="Author">
     <div class="g2">
       <div><label>Length</label><div class="g2" style="gap:6px"><input id="p" type="number" inputmode="numeric" min="0"><select id="u"><option value="pages">pages</option><option value="chapters">chapters</option></select></div></div>
@@ -445,7 +455,52 @@ function renderMore(){
   var tot=0;
   $('wl').innerHTML=S.wish.length?rows(S.wish.map(function(w){if(!w.got)tot+=(+w.price||0);return '<div class="row" style="margin:6px 0"><button class="ghost" data-wg="'+w.id+'">'+(w.got?'✔':'☐')+'</button><span style="flex:1;'+(w.got?'text-decoration:line-through;opacity:.6':'')+'">'+esc(w.title)+'</span><span class="meta">'+(w.price?esc(w.price):'')+'</span><button class="ghost" data-wd="'+w.id+'">✕</button></div>'}))+'<div class="meta">Still to buy: '+tot.toLocaleString()+'</div>':'<div class="empty">Your wishlist is empty ✨</div>';
 }
+var yrOpen=false,yrBase=0,olRes=[];
 function renderYr(){
+  var n=new Date().getFullYear(),h='<button class="yrp" data-yt="1">📅 '+(yr==='all'?'All years':yr)+' ▾</button>';
+  if(yrOpen){
+    h+='<div class="yrpop"><div class="row" style="margin-bottom:8px;flex-wrap:nowrap"><button class="ghost" data-yp="-12" aria-label="Earlier years">‹</button><span class="meta">'+yrBase+' – '+(yrBase+11)+'</span><button class="ghost" data-yp="12" aria-label="Later years">›</button></div><div class="yrg">';
+    for(var i=0;i<12;i++){var y=yrBase+i;h+='<button class="yrc'+(String(y)===yr?' on':'')+(y===n?' now':'')+'" data-ys="'+y+'">'+y+'</button>'}
+    h+='</div><button class="ghost'+(yr==='all'?' on':'')+'" data-ys="all" style="width:100%;margin-top:8px;padding:8px">All years</button></div>';
+  }
+  $('yrbar').innerHTML=h;
+}
+var GENMAP=[[/romance/,'Romance'],[/fantasy/,'Fantasy'],[/mystery|thriller|detective|crime/,'Mystery'],[/poetry/,'Poetry'],[/self-help|self help/,'Self-help'],[/biograph|history|science|nonfiction|non-fiction|business|psychology/,'Non-fiction'],[/fiction|novel|literary/,'Fiction']];
+function guessGenre(t){t=(t||'').toLowerCase();for(var i=0;i<GENMAP.length;i++)if(GENMAP[i][0].test(t))return GENMAP[i][1];return ''}
+function getJ(u){var c=new AbortController(),t=setTimeout(function(){c.abort()},9000);return fetch(u,{signal:c.signal}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+async function findBooks(q){
+  try{
+    var j=await getJ('https://openlibrary.org/search.json?q='+encodeURIComponent(q)+'&limit=6&fields=title,author_name,number_of_pages_median,cover_i,first_publish_year,subject');
+    var a=(j.docs||[]).map(function(d){return{title:d.title,author:(d.author_name||[])[0]||'',pages:d.number_of_pages_median||'',year:d.first_publish_year||'',thumb:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-S.jpg':'',cover:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-M.jpg?default=false':'',genre:guessGenre((d.subject||[]).join(' '))}});
+    if(a.length)return a;
+  }catch(e){}
+  var j2=await getJ('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=6&q='+encodeURIComponent(q));
+  return (j2.items||[]).map(function(it){var v=it.volumeInfo||{},im=(v.imageLinks||{}).thumbnail||'';im=im.replace('http://','https://').replace('&edge=curl','');return{title:v.title||'',author:(v.authors||[])[0]||'',pages:v.pageCount||'',year:(v.publishedDate||'').slice(0,4),thumb:im,cover:im,genre:guessGenre((v.categories||[]).join(' '))}});
+}
+async function olSearch(){
+  var t=$('t').value.trim(),m=$('afm'),box=$('olr');if(!t){$('t').focus();return}
+  m.textContent='Searching…';box.innerHTML='';
+  try{
+    var au=$('a').value.trim();
+    olRes=await findBooks(t+(au?' '+au:''));
+    if(!olRes.length){m.textContent='No matches. You can still add it by hand.';return}
+    m.textContent='Tap the right book:';
+    box.innerHTML=olRes.map(function(d,i){return '<button class="olb" data-ol="'+i+'">'+(d.thumb?'<img src="'+esc(d.thumb)+'" alt="">':'<span class="olp">📖</span>')+'<span><b>'+esc(d.title)+'</b><br><span class="meta">'+esc(d.author||'Unknown author')+(d.year?' · '+d.year:'')+(d.pages?' · '+d.pages+' pp':'')+'</span></span></button>'}).join('');
+  }catch(e){m.textContent='Could not search. Check your connection or ad blocker. ('+((e&&e.message)||'error')+')'}
+}
+function coverFrom(u){
+  return fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return new Promise(function(res,rej){toCover(b,function(x){x?res(x):rej()})})}).catch(function(){
+    return new Promise(function(res,rej){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){try{var w=240,h=Math.round(im.height*w/im.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res(c.toDataURL('image/jpeg',.8))}catch(e){rej()}};im.onerror=rej;im.src=u})})
+}
+async function olPick(i){
+  var d=olRes[i],m=$('afm');if(!d)return;
+  $('t').value=d.title||$('t').value;if(d.author)$('a').value=d.author;if(d.pages)$('p').value=d.pages;$('u').value='pages';
+  if(d.genre)$('g').value=d.genre;
+  px={};$('olr').innerHTML='';
+  m.textContent='Filled in'+(d.genre?' (genre is a guess)':'')+'. Please check the details.';
+  if(d.cover){try{pend=await coverFrom(d.cover);$('cvn').textContent='Cover ready ✓'}catch(e){$('cvn').textContent='Cover could not be saved. Add your own photo.'}}
+}
+function renderYrOld(){
   var set={};if(yr!=='all')set[yr]=1;set['2027']=1;set['2026']=1;
   S.books.forEach(function(b){var y=(b.date||'').slice(0,4);if(/^\d{4}$/.test(y))set[y]=1});
   $('yr').innerHTML='<option value="all">All years</option>'+Object.keys(set).sort().reverse().map(function(y){return '<option>'+y+'</option>'}).join('');
@@ -494,7 +549,7 @@ $('cv').onchange=function(){var f=this.files&&this.files[0];if(!f)return;$('cvn'
 $('add').onclick=function(){
   var t=$('t').value.trim();if(!t){$('t').focus();return}
   var s=$('s').value;
-  S.books.unshift({id:Date.now(),title:t,author:$('a').value.trim(),pages:$('p').value,genre:$('g').value,format:$('f').value,unit:$('u').value,status:s,rating:+$('rt').value,date:s==='done'?today():'',cover:pend});Object.assign(S.books[0],px);px={};$('afm').textContent='';
+  S.books.unshift({id:Date.now(),title:t,author:$('a').value.trim(),pages:$('p').value,genre:$('g').value,format:$('f').value,unit:$('u').value,status:s,rating:+$('rt').value,date:s==='done'?today():'',cover:pend});Object.assign(S.books[0],px);px={};$('afm').textContent='';$('olr').innerHTML='';
   ['t','a','p','g','f','rt','cv'].forEach(function(i){$(i).value=''});pend='';$('cvn').textContent='';
   save();render();
 };
@@ -519,7 +574,7 @@ function gshelf(key){
 }
 var SB_URL=(window.SB_CONFIG||{}).url||'',SB_KEY=(window.SB_CONFIG||{}).key||'',sb=null,uid=null,saveT=null,ready=false,dirty=false;
 function fmtErr(e){if(!e)return 'Could not reach the cloud';var t=[e.message,e.code,e.details,e.hint].filter(Boolean).join(' | ');return t||String(e)}
-function cs(t){var e=$('cst');if(e)e.textContent=t+' · v3'}
+function cs(t){var e=$('cst');if(e)e.textContent=t+' · v5'}
 function cloudQueue(){if(!sb||!uid||!ready)return;dirty=true;cs('Saving…');clearTimeout(saveT);saveT=setTimeout(cloudPush,1500)}
 async function cloudPush(){try{var r=await sb.from('tracker').upsert({user_id:uid,data:S,updated_at:new Date().toISOString()});if(r.error)throw r.error;dirty=false;cs('☁️ Synced')}catch(e){cs('⚠️ Not synced: '+fmtErr(e));saveT=setTimeout(cloudPush,8000)}}
 async function cloudPull(first){
@@ -547,7 +602,7 @@ async function doAuth(up){
 }
 async function doOut(){try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY)}catch(e){}location.reload()}
 async function initCloud(){
-  if(!window.claude){var ab=document.querySelector('[data-af]');if(ab)ab.parentNode.style.display='none'}
+  if(!window.claude){var ab=document.querySelector('[data-af]');if(ab)ab.style.display='none'}
   if(SB_URL.indexOf('http')!==0||!window.supabase){cs('Saved on this device only');return}
   sb=window.supabase.createClient(SB_URL,SB_KEY);
   try{
@@ -615,6 +670,7 @@ async function wrapCard(){
 async function wsave(){var m=$('wsm');try{var dl=window.claude&&await claude.use('downloads');if(!dl||!wBlob){m.textContent='Press and hold the picture to save it.';return}await dl.save({filename:'wrapped-'+yl().toLowerCase()+'.png',data:wBlob});m.textContent='Saved ✓'}catch(err){m.textContent='Press and hold the picture to save it.'}}
 $('goal').onchange=function(){S.goals[yr]=Math.max(1,+this.value||1);save();renderTop()};
 document.addEventListener('click',function(e){
+  if(yrOpen&&!e.target.closest('.yrw')){yrOpen=false;renderYr()}
   var el=e.target.closest('button');if(!el)return;
   var d=el.dataset,b,p;
   if(d.f){filter=d.f;renderList()}
@@ -640,6 +696,10 @@ document.addEventListener('click',function(e){
   else if(d.si){doAuth(false)}
   else if(d.su){doAuth(true)}
   else if(d.so){doOut()}
+  else if(d.yt){yrOpen=!yrOpen;if(yrOpen)yrBase=(yr==='all'?new Date().getFullYear():+yr)-4;renderYr()}
+  else if(d.yp){yrBase=Math.max(1990,Math.min(2090,yrBase+ +d.yp));renderYr()}
+  else if(d.ys){yr=d.ys;yrOpen=false;render()}
+  else if(d.ol){if(d.ol==='s')olSearch();else olPick(+d.ol)}
   else if(d.af){autofill()}
   else if(d.wc){wrapCard()}
   else if(d.wsave){wsave()}
