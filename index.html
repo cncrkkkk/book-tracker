@@ -270,7 +270,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <div class="card"><strong>💾 Backup</strong><div class="meta">Your books are saved only in this browser. Make a backup so you never lose them.</div>
   <div class="acts"><button class="ghost" data-bx="1">Make backup</button><button class="ghost" data-br="1">Restore from text</button></div>
   <textarea id="bk" rows="3" placeholder="Backup text appears here. To restore, paste it here."></textarea><div class="meta" id="bkm"></div></div></div>
-    <div><div class="g2" style="margin-bottom:6px"><input id="q" aria-label="Search books" placeholder="Search title, author or series"><select id="so" aria-label="Sort books"><option value="new">Newest added</option><option value="rate">Highest rating</option><option value="date">Recently finished</option><option value="title">Title A to Z</option></select></div>
+    <div><div class="g2" style="margin-bottom:6px"><input id="q" type="search" aria-label="Search books" placeholder="Search title, author or series"><select id="so" aria-label="Sort books"><option value="new">Newest added</option><option value="rate">Highest rating</option><option value="date">Recently finished</option><option value="title">Title A to Z</option></select></div>
       <div class="tabs" id="tabs"></div>
       <div class="card" id="list"></div></div>
   </div></section>
@@ -372,7 +372,7 @@ function renderList(){
   var tabs=[['all','All'],['to','To read'],['now','Reading'],['done','Finished'],['dnf','DNF']];
   $('tabs').innerHTML=tabs.map(function(t){return '<button class="ghost'+(filter===t[0]?' on':'')+'" data-f="'+t[0]+'">'+t[1]+'</button>'}).join('');
   var q=($('q').value||'').toLowerCase(),so=$('so').value;
-  var L=S.books.filter(function(b){return (filter==='all'||b.status===filter)&&(b.status!=='done'||yr==='all'||(b.date||'').slice(0,4)===yr)&&(!q||((b.title||'')+' '+(b.author||'')+' '+(b.series||'')).toLowerCase().indexOf(q)>-1)});
+  var L=S.books.filter(function(b){return (filter==='all'||b.status===filter)&&(b.status==='done'?(yr==='all'||(b.date||'').slice(0,4)===yr):unf())&&(!q||((b.title||'')+' '+(b.author||'')+' '+(b.series||'')).toLowerCase().indexOf(q)>-1)});
   if(so==='rate')L.sort(function(a,c){return (c.rating||0)-(a.rating||0)});else if(so==='title')L.sort(function(a,c){return (a.title||'').localeCompare(c.title||'')});else if(so==='date')L.sort(function(a,c){return (c.date||'').localeCompare(a.date||'')});
   if(!L.length){$('list').innerHTML='<div class="empty">No books here yet. Add your first one above ✨</div>';return}
   var lbl={to:'To read',now:'Reading',done:'Finished',dnf:'DNF'};
@@ -456,6 +456,7 @@ function renderMore(){
   $('wl').innerHTML=S.wish.length?rows(S.wish.map(function(w){if(!w.got)tot+=(+w.price||0);return '<div class="row" style="margin:6px 0"><button class="ghost" data-wg="'+w.id+'">'+(w.got?'✔':'☐')+'</button><span style="flex:1;'+(w.got?'text-decoration:line-through;opacity:.6':'')+'">'+esc(w.title)+'</span><span class="meta">'+(w.price?esc(w.price):'')+'</span><button class="ghost" data-wd="'+w.id+'">✕</button></div>'}))+'<div class="meta">Still to buy: '+tot.toLocaleString()+'</div>':'<div class="empty">Your wishlist is empty ✨</div>';
 }
 var yrOpen=false,yrBase=0,olRes=[];
+function unf(){return yr==='all'||+yr>=new Date().getFullYear()}
 function renderYr(){
   var n=new Date().getFullYear(),h='<button class="yrp" data-yt="1">📅 '+(yr==='all'?'All years':yr)+' ▾</button>';
   if(yrOpen){
@@ -528,7 +529,7 @@ function shelfOld(t,L){
 function renderShelf(){
   var by=function(st){return S.books.filter(function(b){return b.status===st})};
   var fin=by('done').filter(function(b){return yr==='all'||(b.date||'').slice(0,4)===yr}).sort(function(a,c){return (c.date||'').localeCompare(a.date||'')});
-  var h=shelf('🌸 Finished '+(yr==='all'?'(all years)':'in '+yr),fin)+shelf('🔥 Reading now',by('now'))+shelf('💖 Favorites',S.books.filter(function(b){return b.fav}))+shelf('📚 To be read',by('to'))+shelf('💔 Did not finish',by('dnf'));
+  var h=shelf('🌸 Finished '+(yr==='all'?'(all years)':'in '+yr),fin)+shelf('🔥 Reading now',unf()?by('now'):[])+shelf('💖 Favorites',S.books.filter(function(b){return b.fav&&(b.status==='done'?(yr==='all'||(b.date||'').slice(0,4)===yr):unf())}))+shelf('📚 To be read',unf()?by('to'):[])+shelf('💔 Did not finish',unf()?by('dnf'):[]);
   $('shelves').innerHTML=h||'<div class="card"><div class="empty">Your shelf is empty. Add books in the Library ✨</div></div>';
 }
 function renderHero(){
@@ -549,7 +550,7 @@ $('cv').onchange=function(){var f=this.files&&this.files[0];if(!f)return;$('cvn'
 $('add').onclick=function(){
   var t=$('t').value.trim();if(!t){$('t').focus();return}
   var s=$('s').value;
-  S.books.unshift({id:Date.now(),title:t,author:$('a').value.trim(),pages:$('p').value,genre:$('g').value,format:$('f').value,unit:$('u').value,status:s,rating:+$('rt').value,date:s==='done'?today():'',cover:pend});Object.assign(S.books[0],px);px={};$('afm').textContent='';$('olr').innerHTML='';
+  S.books.unshift({id:Date.now(),title:t,author:$('a').value.trim(),pages:$('p').value,genre:$('g').value,format:$('f').value,unit:$('u').value,status:s,rating:+$('rt').value,date:s==='done'?today():'',cover:pend});Object.assign(S.books[0],px);px={};$('afm').textContent='';$('olr').innerHTML='';$('q').value='';filter='all';
   ['t','a','p','g','f','rt','cv'].forEach(function(i){$(i).value=''});pend='';$('cvn').textContent='';
   save();render();
 };
@@ -574,7 +575,7 @@ function gshelf(key){
 }
 var SB_URL=(window.SB_CONFIG||{}).url||'',SB_KEY=(window.SB_CONFIG||{}).key||'',sb=null,uid=null,saveT=null,ready=false,dirty=false;
 function fmtErr(e){if(!e)return 'Could not reach the cloud';var t=[e.message,e.code,e.details,e.hint].filter(Boolean).join(' | ');return t||String(e)}
-function cs(t){var e=$('cst');if(e)e.textContent=t+' · v5'}
+function cs(t){var e=$('cst');if(e)e.textContent=t+' · v6'}
 function cloudQueue(){if(!sb||!uid||!ready)return;dirty=true;cs('Saving…');clearTimeout(saveT);saveT=setTimeout(cloudPush,1500)}
 async function cloudPush(){try{var r=await sb.from('tracker').upsert({user_id:uid,data:S,updated_at:new Date().toISOString()});if(r.error)throw r.error;dirty=false;cs('☁️ Synced')}catch(e){cs('⚠️ Not synced: '+fmtErr(e));saveT=setTimeout(cloudPush,8000)}}
 async function cloudPull(first){
