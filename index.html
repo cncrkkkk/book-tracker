@@ -518,9 +518,10 @@ function gshelf(key){
   return h;
 }
 var SB_URL=(window.SB_CONFIG||{}).url||'',SB_KEY=(window.SB_CONFIG||{}).key||'',sb=null,uid=null,saveT=null,ready=false,dirty=false;
-function cs(t){var e=$('cst');if(e)e.textContent=t}
+function fmtErr(e){if(!e)return 'Could not reach the cloud';var t=[e.message,e.code,e.details,e.hint].filter(Boolean).join(' | ');return t||String(e)}
+function cs(t){var e=$('cst');if(e)e.textContent=t+' · v3'}
 function cloudQueue(){if(!sb||!uid||!ready)return;dirty=true;cs('Saving…');clearTimeout(saveT);saveT=setTimeout(cloudPush,1500)}
-async function cloudPush(){try{var r=await sb.from('tracker').upsert({user_id:uid,data:S,updated_at:new Date().toISOString()});if(r.error)throw r.error;dirty=false;cs('☁️ Synced')}catch(e){cs('⚠️ Not synced, retrying…');saveT=setTimeout(cloudPush,8000)}}
+async function cloudPush(){try{var r=await sb.from('tracker').upsert({user_id:uid,data:S,updated_at:new Date().toISOString()});if(r.error)throw r.error;dirty=false;cs('☁️ Synced')}catch(e){cs('⚠️ Not synced: '+fmtErr(e));saveT=setTimeout(cloudPush,8000)}}
 async function cloudPull(first){
   try{
     var r=await sb.from('tracker').select('data').eq('user_id',uid).maybeSingle();
@@ -532,7 +533,7 @@ async function cloudPull(first){
       try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
       ready=true;render();cs('☁️ Synced');
     }else if(first){ready=true;await cloudPush()}
-  }catch(e){cs('⚠️ Could not reach the cloud')}
+  }catch(e){cs('⚠️ '+fmtErr(e))}
 }
 async function doAuth(up){
   var m=$('am');m.textContent='One moment…';
@@ -552,7 +553,7 @@ async function initCloud(){
   try{
     var s=await sb.auth.getSession();
     if(s.data.session){uid=s.data.session.user.id;$('sob').hidden=false;cs('Syncing…');await cloudPull(true)}else{$('login').hidden=false}
-  }catch(e){cs('⚠️ Could not reach the cloud')}
+  }catch(e){cs('⚠️ '+fmtErr(e))}
 }
 document.addEventListener('visibilitychange',function(){var a=document.activeElement;if(!document.hidden&&sb&&uid&&ready&&!dirty&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))cloudPull(false)});
 var px={},wBlob=null;
