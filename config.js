@@ -1,0 +1,4 @@
+window.SB_CONFIG={
+  url:'PASTE_PROJECT_URL_HERE',
+  key:'PASTE_PUBLISHABLE_KEY_HERE'
+};
