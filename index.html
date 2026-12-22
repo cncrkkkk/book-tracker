@@ -334,8 +334,7 @@ html.scrap .pill{border-radius:4px}
   </div>
       <div class="card"><strong>🔥 Reading now</strong><div id="now"></div></div>
       <div class="card"><strong>💖 Top 5 Favorite Books</strong><div class="top5" id="top5"></div></div>
-      <div class="card"><strong>🎲 What should I read next?</strong><div id="nextbox"></div></div>
-      <div class="card"><strong>🫙 TBR jar</strong><div id="jarbox"></div></div></div>
+      <div class="card"><strong>🎲 What should I read next?</strong><div id="nextbox"></div></div></div>
     <div><div class="card"><div class="row"><button class="ghost" data-cm="-1">‹</button><strong id="calt" style="margin:0"></strong><button class="ghost" data-cm="1">›</button></div>
     <div class="cal" id="cal"></div><div id="calsel"></div><div class="stats" id="streak"></div></div>
       <div class="card"><strong id="wrt">✨ Monthly wrap-up</strong><div id="mwrap"></div></div>
@@ -750,14 +749,6 @@ function bmPanel(b){
   var l=bml(b);
   return '<label>🔖 Bookmarks and highlights</label>'+(l.length?l.map(function(x,i){return '<div style="margin:8px 0;padding-left:10px;border-left:3px solid var(--accent)"><div class="row" style="flex-wrap:nowrap"><span class="meta">'+(x.t==='h'?'✨ Highlight':'🔖 Bookmark')+(x.pg?' · '+esc(x.pg):'')+'</span><button class="ghost" data-bmx="'+b.id+':'+i+'">✕</button></div>'+(x.x?'<div style="white-space:pre-wrap;font-style:italic;font-family:Georgia,serif">'+esc(x.x)+'</div>':'')+'</div>'}).join(''):'<div class="meta">Nothing saved yet</div>')+'<div class="g2" style="margin-top:6px"><input id="bmp" placeholder="Page or chapter"><select id="bmt"><option value="b">Bookmark</option><option value="h">Highlight</option></select></div><textarea id="bmq" rows="2" placeholder="Quote or note (optional)"></textarea><div class="acts"><button class="ghost" data-bma="'+b.id+'">＋ Save</button></div>';
 }
-function renderJar(){
-  var el=$('jarbox');if(!el)return;
-  var pool=S.books.filter(function(b){return b.status==='to'});
-  if(!pool.length){el.innerHTML='<div class="empty">Your to-read list is empty. Add a book from your Library 📖</div>';return}
-  var b=jar.pick?find(jar.pick):null,h='<button class="jar'+(jar.shake?' shake':'')+'" data-jar="1" aria-label="Shake the jar">🫙</button><div class="meta" style="text-align:center">'+pool.length+' book'+(pool.length===1?'':'s')+' in the jar · tap to shake</div>';
-  if(b&&b.status==='to'&&!jar.shake)h+='<div class="bk" style="margin-top:14px">'+cov(b)+'<div class="bi"><div style="font-family:Georgia,serif;font-size:17px;font-weight:700">'+esc(b.title)+'</div><div class="meta">'+esc([b.author,b.pages?b.pages+' '+(b.unit||'pages'):'',b.genre].filter(Boolean).join(' · '))+'</div><div class="acts"><button class="ghost on" data-nxs="'+b.id+'">Start reading</button><button class="ghost" data-jar="1">Shake again</button></div></div></div>';
-  el.innerHTML=h;
-}
 function shv(){return S.shelves||[]}
 function applyTheme(){var t=S.theme||'auto',r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);var b=$('thb');if(b)b.textContent=t==='dark'?'🌙':t==='light'?'☀️':'🌓';r.classList.toggle('scrap',!!S.scrap);var sp=$('spb');if(sp)sp.textContent='Scrapbook: '+(S.scrap?'on':'off')}
 function chT(i){return (S.chp&&S.chp[i])||CH[i]}
@@ -793,8 +784,8 @@ function renderNext(){
   if(!pool.length){el.innerHTML='<div class="empty">Your to-read list is empty. Add a book from your Library 📖</div>';return}
   var lens=[['any','Any length'],['short','Under 300'],['mid','300 to 450'],['long','450+']],gm={};pool.forEach(function(b){if(b.genre)gm[b.genre]=1});
   var h='<div class="chips">'+lens.map(function(l){return '<button class="chip'+(nx.len===l[0]?' on':'')+'" data-nxl="'+l[0]+'">'+l[1]+'</button>'}).join('')+'</div>';
-  h+='<select data-ng="1"><option value="">Any genre</option>'+Object.keys(gm).map(function(g){return '<option'+(nx.gen===g?' selected':'')+'>'+esc(g)+'</option>'}).join('')+'</select><button class="btn" data-nxp="1">Pick for me ✨</button>';
-  var b=nx.pick&&nx.pick!=='none'?find(nx.pick):null;
+  h+='<select data-ng="1"><option value="">Any genre</option>'+Object.keys(gm).map(function(g){return '<option'+(nx.gen===g?' selected':'')+'>'+esc(g)+'</option>'}).join('')+'</select><div class="g2" style="margin-top:14px"><button class="btn" data-nxp="1" style="margin-top:0">Pick for me ✨</button><button class="btn" data-jar="1" style="margin-top:0;background:var(--accent2);color:var(--accent);box-shadow:none">🫙 Surprise me</button></div>';
+  if(nx.shake)h+='<div class="jar shake" aria-hidden="true">🫙</div>';var b=nx.pick&&nx.pick!=='none'&&!nx.shake?find(nx.pick):null;
   if(b&&b.status==='to')h+='<div class="bk" style="margin-top:14px">'+cov(b)+'<div class="bi"><div style="font-family:Georgia,serif;font-size:17px;font-weight:700">'+esc(b.title)+'</div><div class="meta">'+esc([b.author,b.pages?b.pages+' '+(b.unit||'pages'):'',b.genre].filter(Boolean).join(' · '))+'</div><div class="acts"><button class="ghost on" data-nxs="'+b.id+'">Start reading</button><button class="ghost" data-nxp="1">Pick another</button></div></div></div>';
   else if(nx.pick==='none')h+='<div class="empty">No to-read books match. Try another length or genre.</div>';
   el.innerHTML=h;
@@ -930,7 +921,7 @@ function renderHero(){
   var cell=function(v,l){return '<div><b style="font-size:15px">'+v+'</b><span>'+l+'</span></div>'};
   $('hero').innerHTML=t+'<div class="stats">'+cell(fin.length,'books finished')+cell(pages.toLocaleString(),'pages read')+cell(avg,'avg rating')+'</div><div class="stats">'+cell(esc(gk||'–'),'top genre')+cell(esc(ak||'–'),'top author')+cell(streaks().best,'best streak (days)')+'</div>'+(top.length?'<label>Top rated</label><div class="top5">'+top.map(function(b){return '<div>'+cov(b)+esc(b.title)+'</div>'}).join('')+'</div>':'');
 }
-function render(){applyTheme();applyPal();renderYr();renderNav();renderTop();renderList();renderMore();renderNow();renderShelf();renderHero();renderMood();renderNext();renderJar();renderSeries()}
+function render(){applyTheme();applyPal();renderYr();renderNav();renderTop();renderList();renderMore();renderNow();renderShelf();renderHero();renderMood();renderNext();renderSeries()}
 $('g').innerHTML=opts(GEN,'','Choose…');$('f').innerHTML=opts(FMT,'','Choose…');
 $('cv').onchange=function(){var f=this.files&&this.files[0];if(!f)return;$('cvn').textContent='Preparing cover…';toCover(f,function(d){pend=d;$('cvn').textContent=d?'Cover ready ✓':'Could not read that image'})};
 $('add').onclick=function(){
@@ -961,7 +952,7 @@ function gshelf(key){
 }
 var SB_URL=(window.SB_CONFIG||{}).url||'',SB_KEY=(window.SB_CONFIG||{}).key||'',sb=null,uid=null,saveT=null,ready=false,dirty=false;
 function fmtErr(e){if(!e)return 'Could not reach the cloud';var t=[e.message,e.code,e.details,e.hint].filter(Boolean).join(' | ');return t||String(e)}
-function cs(t){var e=$('cst');if(e)e.textContent=t+' · v16';var g=$('gearb');if(g)g.classList.toggle('warn',t.indexOf('⚠️')===0)}
+function cs(t){var e=$('cst');if(e)e.textContent=t+' · v17';var g=$('gearb');if(g)g.classList.toggle('warn',t.indexOf('⚠️')===0)}
 function cloudQueue(){
   try{localStorage.setItem(KEY+'-dirty','1')}catch(e){}
   if(!sb||!uid||!ready){cs(navigator.onLine?'Saved on this device':'Offline: saved on this device');return}
@@ -1104,7 +1095,7 @@ document.addEventListener('click',function(e){
   else if(d.so){doOut()}
   else if(d.gs){yrOpen=false;renderYr();$('setp').hidden=!$('setp').hidden}
   else if(d.sp){S.scrap=!S.scrap;save();applyTheme()}
-  else if(d.jar){if(jar.shake)return;jar.shake=true;renderJar();setTimeout(function(){var pl=S.books.filter(function(x){return x.status==='to'});if(pl.length){var cc=pl.filter(function(x){return String(x.id)!==String(jar.pick)});cc=cc.length?cc:pl;jar.pick=cc[Math.floor(Math.random()*cc.length)].id}jar.shake=false;renderJar()},750)}
+  else if(d.jar){if(nx.shake)return;nx.shake=true;renderNext();setTimeout(function(){var pl=S.books.filter(function(x){return x.status==='to'});if(pl.length){var cc=pl.filter(function(x){return String(x.id)!==String(nx.pick)});cc=cc.length?cc:pl;nx.pick=cc[Math.floor(Math.random()*cc.length)].id}nx.shake=false;renderNext()},750)}
   else if(d.rd){S.rest=S.rest||{};if(S.rest[d.rd])delete S.rest[d.rd];else S.rest[d.rd]=1;save();renderCal()}
   else if(d.bma){b=find(d.bma);if(b){var bpg=$('bmp').value.trim(),btx=$('bmq').value.trim();if(!bpg&&!btx)return;var bl=bml(b).slice();bl.push({pg:bpg,t:$('bmt').value,x:btx,d:today()});bl.sort(function(x,y){return (parseFloat(x.pg)||0)-(parseFloat(y.pg)||0)});b.bm=bl;save();renderList()}}
   else if(d.bmx){p=d.bmx.split(':');b=find(p[0]);if(b){var bl2=bml(b).slice();bl2.splice(+p[1],1);b.bm=bl2;save();renderList()}}
