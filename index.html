@@ -345,7 +345,7 @@ html.scrap .pill{border-radius:4px}
     <div><div class="card">
     <strong>Add a book</strong>
     <label>Title</label><input id="t" placeholder="Book title"><div class="acts"><button class="ghost on" data-ol="s">🔎 Search book online</button><button class="ghost on" data-af="1">✨ Auto-fill from title</button></div><div class="meta" id="afm"></div><div id="olr"></div>
-    <label>Author</label><input id="a" placeholder="Author">
+    <label>Author</label><div class="row" style="flex-wrap:nowrap;gap:8px"><input id="a" placeholder="Author" style="margin-top:0"><button class="ghost" data-aa="1" aria-label="Add another author" style="padding:10px 16px;font-size:18px">＋</button></div><div class="chips" id="alist"></div>
     <div class="g2">
       <div><label>Length</label><div class="g2" style="gap:6px"><input id="p" type="number" inputmode="numeric" min="0"><select id="u"><option value="pages">pages</option><option value="chapters">chapters</option></select></div></div>
       <div><label>Status</label><select id="s"><option value="to">To read</option><option value="now">Reading</option><option value="done">Finished</option><option value="dnf">Did not finish</option></select></div>
@@ -454,7 +454,7 @@ function tropePicker(b){
   return h;
 }
 function panel(b){
-  return '<div class="panel">'+fld(b,'Title','title')+fld(b,'Author','author')+'<label>Cover photo (tap to choose or change)</label><input type="file" accept="image/*" data-cv="'+b.id+'">'+
+  return '<div class="panel">'+fld(b,'Title','title')+authPicker(b)+'<label>Cover photo (tap to choose or change)</label><input type="file" accept="image/*" data-cv="'+b.id+'">'+
   '<div class="g2"><div>'+sel(b,'Genre','genre',GEN)+'</div><div>'+sel(b,'Sub-genre','sub',SUB)+'</div><div style="grid-column:1/-1">'+sel(b,'Format','format',FMT)+'</div><div>'+fld(b,'Length','pages','number')+'</div><div>'+sel(b,'Counted in','unit',['pages','chapters'])+'</div></div>'+
   dateFld(b)+fld(b,b.status==='dnf'?'Stopped at (page or chapter)':'Currently on (page or chapter)','cur','number')+(b.status==='dnf'?fld(b,'Why I stopped','dnfwhy','ta'):'')+'<div class="g2"><div>'+fld(b,'Series','series')+'</div><div>'+fld(b,'Book number','sno','number')+'</div></div>'+
   '<label>Spice 🌶️</label>'+pips(b,'spice','🌶️')+'<label>Emotional damage 💔</label>'+pips(b,'damage','💔')+'<label>Rating breakdown</label>'+RB.map(function(r){return '<div class="row" style="margin:4px 0"><span class="meta">'+r[1]+'</span>'+pips(b,r[0],'⭐')+'</div>'}).join('')+
@@ -532,7 +532,7 @@ function rows(a){return a.join('')}
 function renderMore(){
   renderCal();
   $('fmtc').innerHTML=chart(group('format'));
-  var au={};done().forEach(function(b){var k=(b.author||'').trim();if(!k)return;var o=au[k]||(au[k]={n:0,r:0,rc:0});o.n++;if(b.rating>0){o.r+=b.rating;o.rc++}});
+  var au={};done().forEach(function(b){authorsOf(b).forEach(function(k){var o=au[k]||(au[k]={n:0,r:0,rc:0});o.n++;if(b.rating>0){o.r+=b.rating;o.rc++}})});
   var av=function(o){return o.rc?o.r/o.rc:0};
   var ak=Object.keys(au).sort(function(a,c){return au[c].n-au[a].n||av(au[c])-av(au[a])}).slice(0,5);
   $('auth').innerHTML=ak.length?rows(ak.map(function(k,i){var o=au[k];return '<div class="row" style="margin:6px 0"><span>'+(i+1)+'. '+esc(k)+'</span><span class="meta">'+o.n+' book'+(o.n>1?'s':'')+(o.rc?' · ★'+av(o).toFixed(1):'')+'</span></div>'})):'<div class="empty">Finish books to see your top authors 🌷</div>';
@@ -572,11 +572,11 @@ function getJ(u){var c=new AbortController(),t=setTimeout(function(){c.abort()},
 async function findBooks(q){
   try{
     var j=await getJ('https://openlibrary.org/search.json?q='+encodeURIComponent(q)+'&limit=6&fields=title,author_name,number_of_pages_median,cover_i,first_publish_year,subject');
-    var a=(j.docs||[]).map(function(d){return{title:d.title,author:(d.author_name||[])[0]||'',pages:d.number_of_pages_median||'',year:d.first_publish_year||'',thumb:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-S.jpg':'',cover:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-M.jpg?default=false':'',genre:guessGenre((d.subject||[]).join(' '))}});
+    var a=(j.docs||[]).map(function(d){return{title:d.title,author:(d.author_name||[])[0]||'',authors:d.author_name||[],pages:d.number_of_pages_median||'',year:d.first_publish_year||'',thumb:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-S.jpg':'',cover:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-M.jpg?default=false':'',genre:guessGenre((d.subject||[]).join(' '))}});
     if(a.length)return a;
   }catch(e){}
   var j2=await getJ('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=6&q='+encodeURIComponent(q));
-  return (j2.items||[]).map(function(it){var v=it.volumeInfo||{},im=(v.imageLinks||{}).thumbnail||'';im=im.replace('http://','https://').replace('&edge=curl','');return{title:v.title||'',author:(v.authors||[])[0]||'',pages:v.pageCount||'',year:(v.publishedDate||'').slice(0,4),thumb:im,cover:im,genre:guessGenre((v.categories||[]).join(' '))}});
+  return (j2.items||[]).map(function(it){var v=it.volumeInfo||{},im=(v.imageLinks||{}).thumbnail||'';im=im.replace('http://','https://').replace('&edge=curl','');return{title:v.title||'',author:(v.authors||[])[0]||'',authors:v.authors||[],pages:v.pageCount||'',year:(v.publishedDate||'').slice(0,4),thumb:im,cover:im,genre:guessGenre((v.categories||[]).join(' '))}});
 }
 async function olSearch(){
   var t=$('t').value.trim(),m=$('afm'),box=$('olr');if(!t){$('t').focus();return}
@@ -586,7 +586,7 @@ async function olSearch(){
     olRes=await findBooks(t+(au?' '+au:''));
     if(!olRes.length){m.textContent='No matches. You can still add it by hand.';return}
     m.textContent='Tap the right book:';
-    box.innerHTML=olRes.map(function(d,i){return '<button class="olb" data-ol="'+i+'">'+(d.thumb?'<img src="'+esc(d.thumb)+'" alt="">':'<span class="olp">📖</span>')+'<span><b>'+esc(d.title)+'</b><br><span class="meta">'+esc(d.author||'Unknown author')+(d.year?' · '+d.year:'')+(d.pages?' · '+d.pages+' pp':'')+'</span></span></button>'}).join('');
+    box.innerHTML=olRes.map(function(d,i){return '<button class="olb" data-ol="'+i+'">'+(d.thumb?'<img src="'+esc(d.thumb)+'" alt="">':'<span class="olp">📖</span>')+'<span><b>'+esc(d.title)+'</b><br><span class="meta">'+esc((d.authors&&d.authors.length?d.authors.slice(0,2).join(', ')+(d.authors.length>2?' +'+(d.authors.length-2):''):d.author)||'Unknown author')+(d.year?' · '+d.year:'')+(d.pages?' · '+d.pages+' pp':'')+'</span></span></button>'}).join('');
   }catch(e){m.textContent='Could not search. Check your connection or ad blocker. ('+((e&&e.message)||'error')+')'}
 }
 function coverFrom(u){
@@ -595,7 +595,7 @@ function coverFrom(u){
 }
 async function olPick(i){
   var d=olRes[i],m=$('afm');if(!d)return;
-  $('t').value=d.title||$('t').value;if(d.author)$('a').value=d.author;if(d.pages)$('p').value=d.pages;$('u').value='pages';
+  $('t').value=d.title||$('t').value;if(d.authors&&d.authors.length){pa=d.authors.slice(0,5);$('a').value='';renderPA()}else if(d.author)$('a').value=d.author;if(d.pages)$('p').value=d.pages;$('u').value='pages';
   if(d.genre)$('g').value=d.genre;
   px={};$('olr').innerHTML='';
   m.textContent='Filled in'+(d.genre?' (genre is a guess)':'')+'. Please check the details.';
@@ -737,7 +737,11 @@ document.addEventListener('pointerup',function(e){
   drag=null;
 });
 document.addEventListener('pointercancel',function(){if(drag){clearTimeout(drag.t);if(drag.g)drag.g.remove();drag.it.style.opacity='';drag=null}});
-var dupAsk='',tq='',jar={pick:'',shake:false};
+var pa=[],dupAsk='',tq='',jar={pick:'',shake:false};
+function authorsOf(b){return Array.isArray(b.authors)&&b.authors.length?b.authors.filter(Boolean):((b.author||'').trim()?[(b.author||'').trim()]:[])}
+function renderPA(){var el=$('alist');if(el)el.innerHTML=pa.map(function(x,i){return '<button class="chip on" data-ap="'+i+'">'+esc(x)+' ✕</button>'}).join('')}
+function authPicker(b){var a=authorsOf(b);return '<label>Author'+(a.length>1?'s':'')+'</label>'+(a.length?'<div class="chips">'+a.map(function(x,i){return '<button class="chip on" data-ax="'+b.id+':'+i+'">'+esc(x)+' ✕</button>'}).join('')+'</div>':'')+'<div class="row" style="flex-wrap:nowrap;gap:8px"><input id="ae'+b.id+'" placeholder="Add an author" style="margin-top:0"><button class="ghost" data-ae="'+b.id+'" aria-label="Add author" style="padding:10px 16px;font-size:18px">＋</button></div>'}
+document.addEventListener('keydown',function(e){if(e.key!=='Enter'||!e.target.id)return;var id=e.target.id,bt=null;if(id==='a')bt=document.querySelector('[data-aa]');else if(id.indexOf('ae')===0)bt=document.querySelector('[data-ae="'+id.slice(2)+'"]');if(bt){e.preventDefault();bt.click()}});
 function nt(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function tplHtml(b){
   var s=tl(b),q=tq.toLowerCase(),L=TROPES.filter(function(x){return s.indexOf(x)<0&&(!q||x.toLowerCase().indexOf(q)>-1)});
@@ -915,7 +919,7 @@ function renderHero(){
   var pages=fin.filter(function(b){return b.unit!=='chapters'}).reduce(function(n,b){return n+(+b.pages||0)},0);
   var rated=fin.filter(function(b){return b.rating>0}),avg=rated.length?(rated.reduce(function(n,b){return n+b.rating},0)/rated.length).toFixed(1):'–';
   var g=group('genre'),gk=Object.keys(g).filter(function(k){return k!=='Not set'}).sort(function(a,c){return g[c].n-g[a].n})[0];
-  var au={};fin.forEach(function(b){var k=(b.author||'').trim();if(k)au[k]=(au[k]||0)+1});
+  var au={};fin.forEach(function(b){authorsOf(b).forEach(function(k){au[k]=(au[k]||0)+1})});
   var ak=Object.keys(au).sort(function(a,c){return au[c]-au[a]})[0];
   var top=rated.slice().sort(function(a,c){return c.rating-a.rating}).filter(function(b){return b.rating>=4}).slice(0,5);
   var cell=function(v,l){return '<div><b style="font-size:15px">'+v+'</b><span>'+l+'</span></div>'};
@@ -927,8 +931,8 @@ $('cv').onchange=function(){var f=this.files&&this.files[0];if(!f)return;$('cvn'
 $('add').onclick=function(){
   var t=$('t').value.trim();if(!t){$('t').focus();return}
   var s=$('s').value;var dup=S.books.filter(function(x){return nt(x.title)===nt(t)})[0];if(dup&&dupAsk!==nt(t)){dupAsk=nt(t);$('afm').textContent='You already have “'+dup.title+'”. Tap Add again to add it anyway.';return}dupAsk='';
-  S.books.unshift({id:Date.now(),title:t,author:$('a').value.trim(),pages:$('p').value,genre:$('g').value,format:$('f').value,unit:$('u').value,status:s,rating:+$('rt').value,date:s==='done'?today():'',cover:pend});Object.assign(S.books[0],px);px={};$('afm').textContent='';$('olr').innerHTML='';$('q').value='';filter='all';
-  ['t','a','p','g','f','rt','cv'].forEach(function(i){$(i).value=''});pend='';$('cvn').textContent='';
+  var au=pa.slice(),av=$('a').value.trim();if(av&&au.indexOf(av)<0)au.push(av);S.books.unshift({id:Date.now(),title:t,author:au.join(', '),authors:au,pages:$('p').value,genre:$('g').value,format:$('f').value,unit:$('u').value,status:s,rating:+$('rt').value,date:s==='done'?today():'',cover:pend});Object.assign(S.books[0],px);px={};$('afm').textContent='';$('olr').innerHTML='';$('q').value='';filter='all';
+  ['t','a','p','g','f','rt','cv'].forEach(function(i){$(i).value=''});pend='';$('cvn').textContent='';pa=[];renderPA();
   save();render();
 };
 function sr(n){return '★'.repeat(Math.floor(n))+(n%1?'½':'')}
@@ -952,7 +956,7 @@ function gshelf(key){
 }
 var SB_URL=(window.SB_CONFIG||{}).url||'',SB_KEY=(window.SB_CONFIG||{}).key||'',sb=null,uid=null,saveT=null,ready=false,dirty=false;
 function fmtErr(e){if(!e)return 'Could not reach the cloud';var t=[e.message,e.code,e.details,e.hint].filter(Boolean).join(' | ');return t||String(e)}
-function cs(t){var e=$('cst');if(e)e.textContent=t+' · v17';var g=$('gearb');if(g)g.classList.toggle('warn',t.indexOf('⚠️')===0)}
+function cs(t){var e=$('cst');if(e)e.textContent=t+' · v18';var g=$('gearb');if(g)g.classList.toggle('warn',t.indexOf('⚠️')===0)}
 function cloudQueue(){
   try{localStorage.setItem(KEY+'-dirty','1')}catch(e){}
   if(!sb||!uid||!ready){cs(navigator.onLine?'Saved on this device':'Offline: saved on this device');return}
@@ -1030,7 +1034,7 @@ async function wrapCard(){
   var pages=fin.filter(function(b){return b.unit!=='chapters'}).reduce(function(n,b){return n+(+b.pages||0)},0);
   var rated=fin.filter(function(b){return b.rating>0}),avg=rated.length?(rated.reduce(function(n,b){return n+b.rating},0)/rated.length).toFixed(1):'–';
   var g=group('genre'),gk=Object.keys(g).filter(function(k){return k!=='Not set'}).sort(function(a,c){return g[c].n-g[a].n})[0];
-  var au={};fin.forEach(function(b){var k=(b.author||'').trim();if(k)au[k]=(au[k]||0)+1});
+  var au={};fin.forEach(function(b){authorsOf(b).forEach(function(k){au[k]=(au[k]||0)+1})});
   var ak=Object.keys(au).sort(function(a,c){return au[c]-au[a]})[0];
   var top=(rated.length?rated.slice().sort(function(a,c){return c.rating-a.rating}):fin).slice(0,5);
   var A=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#d36a8d';
@@ -1099,6 +1103,10 @@ document.addEventListener('click',function(e){
   else if(d.rd){S.rest=S.rest||{};if(S.rest[d.rd])delete S.rest[d.rd];else S.rest[d.rd]=1;save();renderCal()}
   else if(d.bma){b=find(d.bma);if(b){var bpg=$('bmp').value.trim(),btx=$('bmq').value.trim();if(!bpg&&!btx)return;var bl=bml(b).slice();bl.push({pg:bpg,t:$('bmt').value,x:btx,d:today()});bl.sort(function(x,y){return (parseFloat(x.pg)||0)-(parseFloat(y.pg)||0)});b.bm=bl;save();renderList()}}
   else if(d.bmx){p=d.bmx.split(':');b=find(p[0]);if(b){var bl2=bml(b).slice();bl2.splice(+p[1],1);b.bm=bl2;save();renderList()}}
+  else if(d.aa){var av2=$('a').value.trim();if(av2&&pa.indexOf(av2)<0)pa.push(av2);$('a').value='';renderPA();$('a').focus()}
+  else if(d.ap){pa.splice(+d.ap,1);renderPA()}
+  else if(d.ae){b=find(d.ae);var ai=$('ae'+d.ae),av3=ai?ai.value.trim():'';if(b&&av3){var al=authorsOf(b).slice();if(al.indexOf(av3)<0)al.push(av3);b.authors=al;b.author=al.join(', ');save();renderList()}}
+  else if(d.ax){p=d.ax.split(':');b=find(p[0]);if(b){var al2=authorsOf(b).slice();al2.splice(+p[1],1);b.authors=al2;b.author=al2.join(', ');save();renderList()}}
   else if(d.fp){doForgot()}
   else if(d.ml){doMagic()}
   else if(d.np){doNewPw()}
