@@ -283,9 +283,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   .two.cc{display:block;column-count:2;column-gap:24px}
   .two.cc>div{display:contents}
   .two.cc .card{break-inside:avoid;-webkit-column-break-inside:avoid}
-  #shelves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start}
-  #shelves>.card:first-child{grid-column:1/-1}
-  #serpg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start}
+  #shelves{display:block;column-count:2;column-gap:24px}
+  #shelves>.card{break-inside:avoid;-webkit-column-break-inside:avoid}
+  #shelves>.card:first-child{column-span:all}
+  #serpg{display:block;column-count:2;column-gap:24px}
+  #serpg>.card{break-inside:avoid;-webkit-column-break-inside:avoid}
 }
 html.scrap body{background-color:color-mix(in srgb,var(--accent) 6%,#fffaf1);background-image:linear-gradient(color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px);background-size:100% 30px}
 html.scrap h1,html.scrap .card>strong,html.scrap .bmc h2{font-family:'Caveat','Bradley Hand','Segoe Print',cursive;font-weight:700}
@@ -1236,7 +1238,7 @@ function gshelf(key){
 }
 var SB_URL=(window.SB_CONFIG||{}).url||'',SB_KEY=(window.SB_CONFIG||{}).key||'',sb=null,uid=null,saveT=null,ready=false,dirty=false;
 function fmtErr(e){if(!e)return 'Could not reach the cloud';var t=[e.message,e.code,e.details,e.hint].filter(Boolean).join(' | ');return t||String(e)}
-function cs(t){var e=$('cst');if(e)e.textContent=t+' · v19';var g=$('gearb');if(g)g.classList.toggle('warn',t.indexOf('⚠️')===0)}
+function cs(t){var e=$('cst');if(e)e.textContent=t+' · v20';var g=$('gearb');if(g)g.classList.toggle('warn',t.indexOf('⚠️')===0)}
 function cloudQueue(){
   try{localStorage.setItem(KEY+'-dirty','1')}catch(e){}
   if(!sb||!uid||!ready){cs(navigator.onLine?'Saved on this device':'Offline: saved on this device');return}
